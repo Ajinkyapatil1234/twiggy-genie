@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from app.models.order_confirmation import OrderConfirmation
 from app.models.conversation import Conversation
 from fastapi import HTTPException
-from app.agent.mcp_client import TwiggyMCPClient
+from app.agent.mcp_client import TwiggyMCPClient, MCP_SERVER_URL
 from app.agent.tool_adapter import mcp_tools_to_groq
 from sqlalchemy.orm import Session
 
@@ -332,7 +332,7 @@ async def process_message(
     from mcp.client.streamable_http import streamablehttp_client
 
     async with streamablehttp_client(
-        "http://localhost:8000/mcp",
+        MCP_SERVER_URL,
         headers={"Authorization": f"Bearer {access_token}"}
     ) as (read_stream, write_stream, _):
 
