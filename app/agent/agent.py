@@ -343,7 +343,7 @@ async def process_message(
             groq_tools = mcp_tools_to_groq(available_tools.tools)
     usage_before = groq_client.total_usage.copy()
     # Allow the LLM to request tools, but limit execution iterations.
-    max_iterations = 5
+    max_iterations = 8
     mcp_tool_call_count = 0
 
     for _ in range(max_iterations):
