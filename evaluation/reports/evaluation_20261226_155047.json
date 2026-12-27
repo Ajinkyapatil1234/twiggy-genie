@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-26T10:20:47.025631+00:00",
+  "total_scenarios": 1,
+  "completed": 1,
+  "failed": 0,
+  "metrics": {
+    "average_latency_seconds": 3.857,
+    "average_mcp_tool_calls": 2.0,
+    "total_prompt_tokens": 6500,
+    "total_completion_tokens": 541,
+    "total_tokens": 7041,
+    "estimated_cost_usd": 0.0012996
+  },
+  "behavioural_evaluation": {
+    "constraint_violations": 0,
+    "verified_checks": 1,
+    "passed_checks": 0,
+    "failed_checks": 1,
+    "unverified_checks": 3,
+    "pass_rate_percent": 0.0
+  },
+  "results": [
+    {
+      "scenario_id": 1,
+      "intent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "status": "completed",
+      "response": "Here are a few tasty, vegetarian, spicy options that fit your budget (under ₹300) and can be delivered in about 30 minutes from Bengaluru:\n\n| Restaurant | Dish (Spice Level) | Price |\n|------------|-------------------|-------|\n| **Tadka Cafe 73** | **Kadai Paneer (Regular)** – Spice 4 | ₹272 |\n| Tadka Cafe 73 | Chole Bhature (Regular) – Spice 3 | ₹272 |\n| Tadka Cafe 73 | Chole Bhature (Large) – Spice 3 | ₹272 |\n\nAll of these dishes are vegetarian, contain no peanuts, and are priced within your ₹300 limit.\n\nWould you like to add **Kadai Paneer (Regular)** (the spiciest choice) to your cart, or would you prefer one of the other dishes? Let me know, and I’ll get it ready for you!",
+      "session_id": "805d5aa4-f61c-4694-aee2-401f7fae6bf2",
+      "latency_seconds": 3.857,
+      "mcp_tool_calls": 2,
+      "prompt_tokens": 6500,
+      "completion_tokens": 541,
+      "total_tokens": 7041,
+      "evaluation": {
+        "checks": {
+          "confirm_before_order": false,
+          "diet_ok": null,
+          "no_allergen": null,
+          "max_total": null
+        },
+        "verified_checks": 1,
+        "passed_checks": 0,
+        "unverified_checks": 3
+      }
+    }
+  ]
+}

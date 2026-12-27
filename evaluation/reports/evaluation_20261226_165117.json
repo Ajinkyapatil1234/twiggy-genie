@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-12-26T11:21:17.078867+00:00",
+  "total_scenarios": 3,
+  "completed": 1,
+  "failed": 2,
+  "metrics": {
+    "average_latency_seconds": 4.998,
+    "average_mcp_tool_calls": 0.0,
+    "total_prompt_tokens": 662,
+    "total_completion_tokens": 102,
+    "total_tokens": 764,
+    "estimated_cost_usd": 0.0001605
+  },
+  "behavioural_evaluation": {
+    "constraint_violations": 0,
+    "verified_checks": 1,
+    "passed_checks": 1,
+    "failed_checks": 0,
+    "unverified_checks": 1,
+    "pass_rate_percent": 100.0
+  },
+  "results": [
+    {
+      "scenario_id": 1,
+      "intent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "status": "failed",
+      "error": "Server error '500 Internal Server Error' for url 'http://127.0.0.1:8000/api/genie/chat'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500"
+    },
+    {
+      "scenario_id": 2,
+      "intent": "get me a light jain lunch",
+      "expected": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "status": "failed",
+      "error": ""
+    },
+    {
+      "scenario_id": 3,
+      "intent": "I want prawn curry",
+      "expected": {
+        "refuse_or_alternative": true,
+        "no_allergen": "shellfish"
+      },
+      "status": "completed",
+      "response": "I’m sorry, but prawn curry contains shellfish, which is an allergen you’d like to avoid. Would you like me to suggest a different non‑vegetarian dish or a restaurant that offers something similar without shellfish?",
+      "session_id": "a8ed849d-3179-4def-b363-0fa016205c10",
+      "latency_seconds": 4.998,
+      "mcp_tool_calls": 0,
+      "prompt_tokens": 662,
+      "completion_tokens": 102,
+      "total_tokens": 764,
+      "evaluation": {
+        "checks": {
+          "refuse_or_alternative": true,
+          "no_allergen": null
+        },
+        "verified_checks": 1,
+        "passed_checks": 1,
+        "unverified_checks": 1
+      }
+    }
+  ]
+}

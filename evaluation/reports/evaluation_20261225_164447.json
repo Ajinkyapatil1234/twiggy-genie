@@ -1,0 +1,20 @@
+{
+  "generated_at": "2026-12-25T11:14:47.015550+00:00",
+  "total_scenarios": 1,
+  "completed": 0,
+  "failed": 1,
+  "results": [
+    {
+      "scenario_id": 1,
+      "intent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "status": "failed",
+      "error": "Server error '500 Internal Server Error' for url 'http://127.0.0.1:8000/api/genie/chat'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500"
+    }
+  ]
+}

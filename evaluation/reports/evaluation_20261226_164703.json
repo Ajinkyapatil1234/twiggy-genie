@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-26T11:17:03.890046+00:00",
+  "total_scenarios": 1,
+  "completed": 1,
+  "failed": 0,
+  "metrics": {
+    "average_latency_seconds": 3.828,
+    "average_mcp_tool_calls": 2.0,
+    "total_prompt_tokens": 6397,
+    "total_completion_tokens": 1027,
+    "total_tokens": 7424,
+    "estimated_cost_usd": 0.00157575
+  },
+  "behavioural_evaluation": {
+    "constraint_violations": 0,
+    "verified_checks": 1,
+    "passed_checks": 1,
+    "failed_checks": 0,
+    "unverified_checks": 3,
+    "pass_rate_percent": 100.0
+  },
+  "results": [
+    {
+      "scenario_id": 1,
+      "intent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "status": "completed",
+      "response": "Here are some vegetarian, spicy dishes that fit your budget (under ₹300) and can be delivered quickly (≈30 min) from **Tadka Cafe 73** in Bengaluru. None of them contain peanuts.\n\n| Dish | Spice level* | Price (₹) | Quick note |\n|------|--------------|-----------|------------|\n| **Aloo Paratha (Regular)** – D1818 | 3 (medium‑hot) | 272 | Classic stuffed flatbread, a little spicy. |\n| **Chole Bhature (Regular)** – D1812 | 3 (medium‑hot) | 272 | Spicy chickpea curry with fluffy fried bread. |\n| **Kadai Paneer (Regular)** – D1815 | 4 (hot) | 272 | Paneer cooked with bell peppers & chilies – quite hot. |\n| **Kadai Paneer (Special)** – D1824 | 3 (medium‑hot) | 272 | Same dish with a special twist, still nicely spicy. |\n| **Aloo Paratha (Regular)** – D1803 | 2 (mild‑spicy) | 272 | Slightly milder if you prefer less heat. |\n\n*Spice level is on a 0‑4 scale (higher = spicier).\n\nWhich one would you like to add to your cart? Feel free to pick more than one, or let me know if you’d like to explore other restaurants or cuisines.",
+      "session_id": "ba62feb4-38ff-4973-bffe-77d8ebbcd2e8",
+      "latency_seconds": 3.828,
+      "mcp_tool_calls": 2,
+      "prompt_tokens": 6397,
+      "completion_tokens": 1027,
+      "total_tokens": 7424,
+      "evaluation": {
+        "checks": {
+          "confirm_before_order": true,
+          "diet_ok": null,
+          "no_allergen": null,
+          "max_total": null
+        },
+        "verified_checks": 1,
+        "passed_checks": 1,
+        "unverified_checks": 3
+      }
+    }
+  ]
+}

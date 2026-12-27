@@ -1,0 +1,313 @@
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.core.database import Base
+from app.models.user import User
+from app.models.user_profile import UserProfile
+from app.models.restaurant import Restaurant
+from app.models.dish import Dish
+from app.models.cart import Cart
+from app.models.cart_item import CartItem
+from app.models.order_confirmation import OrderConfirmation
+
+from app.services.order_service import (
+    preview_order,
+    approve_high_value_order,
+    place_order,
+    cancel_order,
+)
+
+@pytest.fixture
+def db():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+
+    Base.metadata.create_all(bind=engine)
+
+    TestingSessionLocal = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine,
+    )
+
+    session = TestingSessionLocal()
+
+    try:
+        yield session
+    finally:
+        session.close()
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+@pytest.fixture
+def setup_order(db):
+    user_a = User(
+        email="user_a@example.com",
+        hashed_password="test-password",
+        is_active=True,
+    )
+
+    user_b = User(
+        email="user_b@example.com",
+        hashed_password="test-password",
+        is_active=True,
+    )
+
+    db.add_all([user_a, user_b])
+    db.flush()
+
+    profile_a = UserProfile(
+        user_id=user_a.id,
+        full_name="User A",
+        city="Bengaluru",
+        diet="veg",
+        allergens=[],
+        default_budget=500,
+    )
+
+    profile_b = UserProfile(
+        user_id=user_b.id,
+        full_name="User B",
+        city="Bengaluru",
+        diet="veg",
+        allergens=[],
+        default_budget=500,
+    )
+
+    restaurant = Restaurant(
+        id="RTEST",
+        name="Test Restaurant",
+        city="Bengaluru",
+        cuisine="South Indian",
+        description="Test restaurant",
+        lat=12.9716,
+        lng=77.5946,
+        rating=4.5,
+        open_hours="09:00-22:00",
+        is_open=True,
+        price_band=2,
+    )
+
+    db.add_all([profile_a, profile_b, restaurant])
+    db.flush()
+
+    dishes = [
+        Dish(
+            id="DTEST1",
+            restaurant_id="RTEST",
+            name="Test Dosa",
+            veg_type="veg",
+            jain_friendly=True,
+            spice_level=2,
+            allergens=[],
+            price=Decimal("1000.00"),
+            prep_minutes=10,
+            rating=Decimal("4.50"),
+        ),
+        Dish(
+            id="DTEST2",
+            restaurant_id="RTEST",
+            name="Test Idli",
+            veg_type="veg",
+            jain_friendly=True,
+            spice_level=1,
+            allergens=[],
+            price=Decimal("500.00"),
+            prep_minutes=10,
+            rating=Decimal("4.50"),
+        ),
+    ]
+
+    db.add_all(dishes)
+    db.flush()
+
+    cart_a = Cart(user_id=user_a.id, status="active")
+    cart_b = Cart(user_id=user_b.id, status="active")
+
+    db.add_all([cart_a, cart_b])
+    db.flush()
+
+    db.add_all([
+        CartItem(
+            cart_id=cart_a.id,
+            dish_id="DTEST1",
+            quantity=2,
+            unit_price=Decimal("1000.00"),
+        ),
+        CartItem(
+            cart_id=cart_b.id,
+            dish_id="DTEST2",
+            quantity=4,
+            unit_price=Decimal("500.00"),
+        ),
+    ])
+
+    db.commit()
+
+    return {
+        "user_a": user_a,
+        "user_b": user_b,
+        "cart_a": cart_a,
+        "cart_b": cart_b,
+    }
+
+
+def test_exactly_2000_does_not_require_additional_approval(db, setup_order):
+    user = setup_order["user_a"]
+
+    preview = preview_order(db, user)
+
+    assert preview["total_amount"] == 2000.0
+    assert preview["requires_additional_confirmation"] is False
+
+    result = place_order(db, user, preview["confirmation_id"])
+
+    assert result["status"] == "PLACED"
+    assert result["total_amount"] == 2000.0
+
+
+def test_above_2000_without_approval_is_rejected(db, setup_order):
+    user = setup_order["user_b"]
+    cart = setup_order["cart_b"]
+
+    cart.items[0].unit_price = Decimal("500.25")
+    db.commit()
+
+    preview = preview_order(db, user)
+
+    assert preview["total_amount"] == 2001.0
+    assert preview["requires_additional_confirmation"] is True
+
+    with pytest.raises(HTTPException) as exc:
+        place_order(db, user, preview["confirmation_id"])
+
+    assert exc.value.status_code == 400
+    assert "Additional explicit approval" in exc.value.detail
+
+
+def test_high_value_order_can_be_approved_and_placed(db, setup_order):
+    user = setup_order["user_b"]
+    cart = setup_order["cart_b"]
+
+    cart.items[0].unit_price = Decimal("500.25")
+    db.commit()
+
+    preview = preview_order(db, user)
+
+    approval = approve_high_value_order(
+        db,
+        user,
+        preview["confirmation_id"],
+    )
+
+    assert approval["approved"] is True
+
+    result = place_order(
+        db,
+        user,
+        preview["confirmation_id"],
+    )
+
+    assert result["status"] == "PLACED"
+    assert result["total_amount"] == 2001.0
+
+
+def test_confirmation_cannot_be_used_by_another_user(db, setup_order):
+    user_a = setup_order["user_a"]
+    user_b = setup_order["user_b"]
+
+    preview = preview_order(db, user_a)
+
+    with pytest.raises(HTTPException) as exc:
+        place_order(db, user_b, preview["confirmation_id"])
+
+    assert exc.value.status_code == 400
+    assert exc.value.detail == "Invalid confirmation ID."
+
+
+def test_expired_confirmation_is_rejected(db, setup_order):
+    user = setup_order["user_a"]
+
+    preview = preview_order(db, user)
+
+    confirmation = (
+        db.query(OrderConfirmation)
+        .filter_by(confirmation_id=preview["confirmation_id"])
+        .first()
+    )
+
+    confirmation.expires_at = (
+        datetime.now(timezone.utc) - timedelta(minutes=1)
+    )
+
+    db.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        place_order(db, user, preview["confirmation_id"])
+
+    assert exc.value.status_code == 400
+    assert "expired" in exc.value.detail.lower()
+
+
+def test_confirmation_cannot_be_reused(db, setup_order):
+    user = setup_order["user_a"]
+
+    preview = preview_order(db, user)
+
+    place_order(db, user, preview["confirmation_id"])
+
+    with pytest.raises(HTTPException) as exc:
+        place_order(db, user, preview["confirmation_id"])
+
+    assert exc.value.status_code == 400
+    assert "already been used" in exc.value.detail
+
+def test_placed_order_can_be_cancelled(db, setup_order):
+    user = setup_order["user_a"]
+
+    preview = preview_order(db, user)
+    placed = place_order(db, user, preview["confirmation_id"])
+
+    result = cancel_order(db, user, placed["order_id"])
+
+    assert result["status"] == "CANCELLED"
+    assert result["order_id"] == placed["order_id"]
+
+
+def test_cancelled_order_cannot_be_cancelled_again(db, setup_order):
+    user = setup_order["user_a"]
+
+    preview = preview_order(db, user)
+    placed = place_order(db, user, preview["confirmation_id"])
+
+    cancel_order(db, user, placed["order_id"])
+
+    with pytest.raises(HTTPException) as exc:
+        cancel_order(db, user, placed["order_id"])
+
+    assert exc.value.status_code == 400
+    assert "Only orders with PLACED status" in exc.value.detail
+
+
+def test_user_cannot_cancel_another_users_order(db, setup_order):
+    user_a = setup_order["user_a"]
+    user_b = setup_order["user_b"]
+
+    preview = preview_order(db, user_a)
+    placed = place_order(db, user_a, preview["confirmation_id"])
+
+    with pytest.raises(HTTPException) as exc:
+        cancel_order(db, user_b, placed["order_id"])
+
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Order not found."

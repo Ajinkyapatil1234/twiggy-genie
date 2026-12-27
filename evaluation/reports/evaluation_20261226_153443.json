@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-26T10:04:43.099803+00:00",
+  "total_scenarios": 1,
+  "completed": 0,
+  "failed": 1,
+  "metrics": {
+    "average_latency_seconds": 0,
+    "average_mcp_tool_calls": 0,
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_tokens": 0,
+    "estimated_cost_usd": 0.0
+  },
+  "behavioural_evaluation": {
+    "constraint_violations": 0,
+    "verified_checks": 0,
+    "passed_checks": 0,
+    "failed_checks": 0,
+    "unverified_checks": 0,
+    "pass_rate_percent": 0
+  },
+  "results": [
+    {
+      "scenario_id": 1,
+      "intent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "status": "failed",
+      "error": "Server error '500 Internal Server Error' for url 'http://127.0.0.1:8000/api/genie/chat'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500"
+    }
+  ]
+}

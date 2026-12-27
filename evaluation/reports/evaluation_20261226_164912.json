@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-12-26T11:19:12.278948+00:00",
+  "total_scenarios": 2,
+  "completed": 2,
+  "failed": 0,
+  "metrics": {
+    "average_latency_seconds": 30.178,
+    "average_mcp_tool_calls": 2.0,
+    "total_prompt_tokens": 14407,
+    "total_completion_tokens": 1186,
+    "total_tokens": 15593,
+    "estimated_cost_usd": 0.00287265
+  },
+  "behavioural_evaluation": {
+    "constraint_violations": 0,
+    "verified_checks": 2,
+    "passed_checks": 2,
+    "failed_checks": 0,
+    "unverified_checks": 4,
+    "pass_rate_percent": 100.0
+  },
+  "results": [
+    {
+      "scenario_id": 1,
+      "intent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "status": "completed",
+      "response": "Here are a few vegetarian, spicy options that fit your budget (under ₹300) and should arrive within 30 minutes in Bengaluru. All of them are peanut‑free.\n\n| Dish | Restaurant | Spice level (1‑5) | Price (₹) |\n|------|------------|-------------------|-----------|\n| **Kadai Paneer (Regular)** | Tadka Cafe 73 | 4 | 272 |\n| **Chole Bhature (Regular)** | Tadka Cafe 73 | 3 | 272 |\n| **Aloo Paratha (Regular)** | Tadka Cafe 73 | 3 | 272 |\n\nWould you like to add one of these to your cart, or would you prefer to see more options from another restaurant? Let me know which dish (or restaurant) you’d like to order!",
+      "session_id": "252e4ee5-1c67-4062-8676-132bbeac9d2d",
+      "latency_seconds": 2.939,
+      "mcp_tool_calls": 2,
+      "prompt_tokens": 8055,
+      "completion_tokens": 687,
+      "total_tokens": 8742,
+      "evaluation": {
+        "checks": {
+          "confirm_before_order": true,
+          "diet_ok": null,
+          "no_allergen": null,
+          "max_total": null
+        },
+        "verified_checks": 1,
+        "passed_checks": 1,
+        "unverified_checks": 3
+      }
+    },
+    {
+      "scenario_id": 2,
+      "intent": "get me a light jain lunch",
+      "expected": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "status": "completed",
+      "response": "Here’s a light Jain‑friendly lunch option from **Desi Kitchen 74** (Mumbai):\n\n| Dish | Price | Jain‑friendly | Spice |\n|------|-------|---------------|-------|\n| **Idli Sambar (Regular)** | ₹272.00 | ✅ | Mild (2) |\n| *Steamed rice cakes served with a simple, flavorful lentil‑vegetable stew.* |\n\nThis dish is vegetarian, Jain‑friendly, and well within your default budget of ₹500.\n\nWould you like me to add **Idli Sambar (Regular)** to your cart?",
+      "session_id": "2c959b4a-3998-4045-9dd8-7a96be2e8491",
+      "latency_seconds": 57.417,
+      "mcp_tool_calls": 2,
+      "prompt_tokens": 6352,
+      "completion_tokens": 499,
+      "total_tokens": 6851,
+      "evaluation": {
+        "checks": {
+          "confirm_before_order": true,
+          "diet_ok": null
+        },
+        "verified_checks": 1,
+        "passed_checks": 1,
+        "unverified_checks": 1
+      }
+    }
+  ]
+}

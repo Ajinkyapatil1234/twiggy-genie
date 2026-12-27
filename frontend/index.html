@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101820">
+    <title>Twiggy Genie | AI Food Ordering</title>
+    <link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+    <div id="auth-screen" class="auth-layout">
+        <section class="auth-brand">
+            <div class="brand-logo">T<span>G</span></div>
+            <p class="eyebrow">YOUR PERSONAL FOOD ASSISTANT</p>
+            <h1>Good food.<br><span>Good mood.</span></h1>
+            <p class="brand-description">
+                Tell Genie what you're craving. Let AI find the right food
+                for your taste, diet and budget.
+            </p>
+            <div class="brand-feature">
+                <span>✦</span> Personalised food recommendations
+            </div>
+            <div class="brand-feature">
+                <span>✦</span> Dietary and allergen-aware ordering
+            </div>
+            <div class="brand-feature">
+                <span>✦</span> Simple conversational ordering
+            </div>
+        </section>
+
+        <section class="auth-panel">
+            <div class="auth-card">
+                <div class="mobile-brand">TWIGGY <span>GENIE</span></div>
+                <p class="eyebrow">WELCOME</p>
+                <h2 id="auth-heading">Welcome back</h2>
+                <p id="auth-subheading" class="muted">
+                    Sign in to continue your food journey.
+                </p>
+
+                <div class="auth-tabs">
+                    <button type="button" class="auth-tab active" data-mode="login">Login</button>
+                    <button type="button" class="auth-tab" data-mode="register">Create account</button>
+                </div>
+
+                <form id="auth-form">
+                    <div id="name-field" class="form-field hidden">
+                        <label for="full-name">Full name</label>
+                        <input id="full-name" name="full_name" type="text"
+                               placeholder="Your full name">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="email">Email address</label>
+                        <input id="email" name="email" type="email"
+                               placeholder="you@example.com" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="password">Password</label>
+                        <input id="password" name="password" type="password"
+                               placeholder="Enter your password" required>
+                    </div>
+
+                    <div id="profile-fields" class="hidden">
+                        <div class="form-field">
+                            <label for="address">Delivery address</label>
+                            <input id="address" name="address" type="text"
+                                   placeholder="Your delivery address">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="city">City</label>
+                            <input id="city" name="city" type="text"
+                                   placeholder="e.g. Bengaluru">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="diet">Food preference</label>
+                            <select id="diet" name="diet">
+                                <option value="veg">Vegetarian</option>
+                                <option value="jain">Jain</option>
+                                <option value="eggetarian">Eggetarian</option>
+                                <option value="nonveg">Non-vegetarian</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="allergens">Allergens (comma-separated)</label>
+                            <input id="allergens" name="allergens" type="text"
+                                   placeholder="e.g. peanuts, dairy">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="budget">Default budget (₹)</label>
+                            <input id="budget" name="default_budget" type="number"
+                                   min="1" step="0.01" value="500">
+                        </div>
+                    </div>
+
+                    <p id="auth-error" class="error-message" role="alert"></p>
+                    <button id="auth-submit" class="primary-button" type="submit">
+                        Sign in
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <main id="app-screen" class="app-layout hidden">
+        <header class="topbar">
+            <a class="app-brand" href="/ui">
+                <span class="brand-mark">TG</span>
+                <span>Twiggy <strong>Genie</strong></span>
+            </a>
+            <div class="topbar-right">
+                <span id="user-greeting">Welcome</span>
+                <button id="logout-button" class="text-button" type="button">Log out</button>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <section class="chat-section">
+                <div class="chat-heading">
+                    <div>
+                        <p class="eyebrow">YOUR AI FOOD ASSISTANT</p>
+                        <h1>What are you craving?</h1>
+                        <p class="muted">Describe what you want. Genie will take it from there.</p>
+                    </div>
+                    <div class="genie-status"><span></span> Genie online</div>
+                </div>
+
+                <div id="chat-messages" class="chat-messages" aria-live="polite">
+                    <div class="message genie-message">
+                        <div class="message-avatar">G</div>
+                        <div class="message-content">
+                            <span class="message-author">Genie</span>
+                            <p>Hi! I'm Genie, your personal food assistant. Tell me what you'd like to eat, and I'll help you find something delicious.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tool-activity" class="tool-activity hidden"></div>
+
+                <form id="chat-form" class="chat-composer">
+                    <textarea id="chat-input" rows="1" maxlength="4000"
+                              placeholder="Ask Genie for something delicious..."
+                              aria-label="Message Genie"></textarea>
+                    <button id="send-button" class="send-button" type="submit" aria-label="Send message">➤</button>
+                </form>
+                <p class="composer-note">Genie checks your dietary preferences and allergens before ordering.</p>
+            </section>
+
+            <aside class="cart-section">
+                <div class="cart-heading">
+                    <div>
+                        <p class="eyebrow">YOUR SELECTION</p>
+                        <h2>Your cart <span id="cart-count" class="cart-count">0</span></h2>
+                    </div>
+                    <span class="cart-icon" aria-label="Shopping bag">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+        <path d="M5 8h14l1 13H4L5 8Z"/>
+        <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+    </svg>
+</span>
+                </div>
+
+                <div id="cart-restaurant" class="cart-restaurant muted">
+                    Your cart is waiting for something delicious.
+                </div>
+
+                <div id="cart-items" class="cart-items">
+                    <div class="empty-cart">
+                        <div class="empty-cart-icon">🥡</div>
+                        <p>Your cart is empty</p>
+                        <span>Ask Genie to find your next meal.</span>
+                    </div>
+                </div>
+
+                <div class="cart-footer">
+                    <div class="cart-total">
+                        <span>Total</span>
+                        <strong id="cart-total">₹0.00</strong>
+                    </div>
+                    <button id="preview-button" class="primary-button" type="button" disabled>
+                        Review order
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <div id="order-modal" class="modal hidden" role="dialog"
+         aria-modal="true" aria-labelledby="order-modal-title">
+        <div class="modal-card">
+            <button id="close-modal" class="modal-close" type="button" aria-label="Close">×</button>
+            <p class="eyebrow">ORDER SUMMARY</p>
+            <h2 id="order-modal-title">Review your order</h2>
+            <div id="order-summary"></div>
+            <div id="order-modal-error" class="error-message" role="alert"></div>
+            <div class="modal-actions">
+                <button id="cancel-preview" class="secondary-button" type="button">Back</button>
+                <button id="confirm-order" class="primary-button" type="button">Confirm order</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/ui/app.js"></script>
+</body>
+</html>
