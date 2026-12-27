@@ -1,4 +1,3 @@
-
 # Twiggy Genie – System Architecture
 
 ## 1. Overview
@@ -7,7 +6,16 @@ Twiggy Genie is an AI-powered food discovery and ordering application built arou
 
 It enables users to discover restaurants, explore menus, manage shopping carts, preview orders, complete checkout, and track order status through natural-language interactions.
 
-The system combines a FastAPI backend, an AI agent, Model Context Protocol (MCP) tools, a Groq-compatible LLM integration, and a PostgreSQL database.
+The system combines:
+
+- FastAPI backend
+- Conversational AI agent
+- Groq-compatible LLM integration
+- Model Context Protocol (MCP)
+- SQLAlchemy ORM
+- Neon PostgreSQL for production persistence
+
+The architecture separates AI reasoning from application business logic. The LLM assists with understanding requests and selecting tools, while backend services enforce authorization, validation and transaction rules.
 
 ## 2. High-Level Architecture
 
@@ -55,10 +63,13 @@ The frontend communicates with the FastAPI backend through REST APIs. Conversati
 | AI Agent | Groq-compatible LLM API |
 | LLM Model | openai/gpt-oss-120b |
 | Tool Integration | Model Context Protocol (MCP) |
+| MCP Transport | Streamable HTTP |
 | ORM | SQLAlchemy |
 | Database | PostgreSQL (Neon) |
 | Local Database | SQLite |
-| Authentication | JWT Bearer Tokens |
+| Authentication | JWT Bearer Tokens, bcrypt |
+| Validation | Pydantic |
+| Testing | Pytest |
 | Hosting | Render |
 
 ## 4. AI Agent Architecture
@@ -77,6 +88,20 @@ The AI agent acts as the conversational interface between the user and the appli
 8. The final response is returned to the dashboard and saved in conversation history.
 
 Tool execution is bounded by an iteration limit to prevent unbounded agent loops.
+
+### Agent and Business Logic Boundary
+
+The LLM is responsible for interpreting requests, conversational responses and tool selection.
+
+The application backend remains responsible for:
+- Authentication and authorization.
+- Dietary and allergen enforcement.
+- Cart validation.
+- Order confirmation.
+- High-value order approval.
+- Order creation and status validation.
+
+This prevents the model from becoming the sole authority for critical business operations.
 
 ## 5. MCP Architecture
 
@@ -98,7 +123,40 @@ The MCP client communicates with the MCP server using Streamable HTTP and authen
 | track_order | Retrieve order information and status |
 | cancel_order | Cancel an eligible order |
 
-The MCP layer separates AI reasoning from application business logic. The agent requests operations through tools, while the backend services enforce validation and authorization.
+The MCP layer separates AI reasoning from application business logic. The agent requests operations through tools, while backend services enforce validation and authorization.
+
+### Tool Execution Flow
+
+```text
+User Request
+     |
+     v
+AI Agent
+     |
+     v
+LLM Tool Selection
+     |
+     v
+MCP Client
+     |
+     v
+Authenticated MCP Server
+     |
+     v
+Tool Handler
+     |
+     v
+Application Service
+     |
+     v
+Database Operation
+     |
+     v
+Tool Result
+     |
+     v
+AI Agent Response
+```
 
 ## 6. Backend and Service Architecture
 
@@ -115,6 +173,7 @@ The REST API handles:
 - Order preview and placement
 - Order tracking
 - Conversational agent requests
+- Evaluation token generation
 
 ### Application Service Layer
 
@@ -148,13 +207,61 @@ Neon PostgreSQL is used as the production database.
 - Order confirmations
 - Orders and order details
 
+### Logical Entity Relationships
+
+```text
+          +----------------+
+          |      User      |
+          +----------------+
+             |          |
+             |          |
+             v          v
+       +-----------+  +----------------+
+       | User      |  | Conversation   |
+       | Profile   |  +----------------+
+       +-----------+          |
+                              v
+                       +--------------+
+                       | Message      |
+                       +--------------+
+
+       +-----------+       +-----------+
+       | Restaurant|------>|   Dish    |
+       +-----------+       +-----------+
+             |
+             |
+             v
+       +-----------+
+       |   Cart    |
+       +-----------+
+             |
+             v
+       +-----------+
+       | Cart Item |
+       +-----------+
+
+          +----------------+
+          | Order           |
+          +----------------+
+             |          |
+             v          v
+       +-----------+  +----------------+
+       | Order     |  | Order          |
+       | Item      |  | Confirmation  |
+       +-----------+  +----------------+
+```
+
+This diagram represents the logical data domains and their relationships, not an exact physical foreign-key diagram.
+
+### Dataset
+
 The seeded dataset contains:
 
 - 120 restaurants
 - 3,000 dishes
-- 6 supported cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, and Pune
+- 6 supported cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune.
 
-The production database stores application data independently of the Render application instance.
+Production data is stored in Neon PostgreSQL independently of the Render application instance.
 
 ## 8. Authentication and Security
 
@@ -197,6 +304,37 @@ DELIVERED
 ```
 
 Orders may also be cancelled through the supported cancellation workflow.
+
+### Order Confirmation Workflow
+
+```text
+Customer Cart
+     |
+     v
+Order Preview
+     |
+     v
+Backend Validation
+     |
+     v
+Confirmation ID Generated
+     |
+     v
+Customer Confirmation
+     |
+     v
+High-Value Order?
+     |
+     +---- Yes ----> Additional Approval
+     |                       |
+     |                       v
+     +----------------> Order Placement
+                              |
+                              v
+                        Order Created
+```
+
+The backend validates confirmation ownership, expiry and cart snapshot before order placement. Additional approval is required for orders exceeding ₹2,000.
 
 ### Separation of Responsibilities
 
@@ -242,18 +380,39 @@ Environment variables configure:
 
 The MCP endpoint is configurable so that local development and production can use different server URLs.
 
-## 11. Design Principles
+The production database connection is maintained independently of the application instance.
 
-Twiggy Genie follows these architectural principles:
+## 11. Design Principles and Trade-offs
 
-1. Separation of AI reasoning and business logic.
-2. Structured tool execution through MCP.
-3. Backend-enforced authentication and authorization.
-4. Explicit user confirmation for important transactions.
-5. Independent persistence of production data.
-6. User-specific data isolation.
-7. Clear separation between AI assistance and restaurant operational authority.
-8. Bounded agent execution to reduce uncontrolled tool loops.
+### Separation of AI and Business Logic
+
+The LLM provides conversational intelligence and tool selection. Backend services enforce critical rules.
+
+**Trade-off:** More validation logic must be implemented in the backend, but the application does not depend on model instructions alone for transaction safety.
+
+### MCP-Based Tool Integration
+
+MCP provides a structured interface between the agent and application capabilities.
+
+**Trade-off:** It introduces an additional client-server interaction layer, but provides a consistent tool interface and clearer separation of responsibilities.
+
+### PostgreSQL for Production
+
+SQLite supports straightforward local development, while Neon PostgreSQL provides persistent production storage.
+
+**Trade-off:** Production requires external database connectivity and configuration, but application data is not dependent on the lifetime of a hosting instance.
+
+### Bounded Agent Execution
+
+The agent uses an iteration limit to prevent uncontrolled tool loops.
+
+**Trade-off:** Some complex multi-step conversations may require additional user interaction, but execution remains bounded and predictable.
+
+### Explicit Transaction Confirmation
+
+Order placement requires a confirmation workflow, with additional approval for high-value orders.
+
+**Trade-off:** Checkout may require an extra interaction, but reduces accidental or unauthorized order placement.
 
 ## 12. Future Improvements
 
@@ -265,3 +424,4 @@ Potential areas for further development include:
 - Restaurant-side operational dashboard.
 - Delivery status integration.
 - Expanded monitoring and observability.
+- Runtime prompt-injection resistance testing.
