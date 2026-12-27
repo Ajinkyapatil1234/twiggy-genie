@@ -330,3 +330,35 @@ twiggy-genie/
 - Evaluation results depend on LLM availability and token limits.
 - The evaluation script supports scenario limits and delays between requests.
 - Never commit API keys, access tokens, local databases or virtual environments.
+## Evaluator Guide
+
+### Getting Started
+- Open the [live application](https://twiggy-genie-qiw2.onrender.com/ui/).
+- Register a new account using the registration page.
+- Log in and explore restaurant discovery, menus, cart management and ordering.
+- No predefined evaluator credentials are required.
+
+### Feature Status
+
+**Implemented**
+- User registration and JWT authentication.
+- Restaurant and menu discovery.
+- Dietary and allergen-aware cart validation.
+- Cart management and order preview.
+- Explicit order confirmation and high-value approval.
+- Order placement, tracking and cancellation.
+- Authenticated MCP tool integration.
+- Conversational AI agent.
+
+**Known limitations**
+- The evaluation run recorded in this README covers two completed scenarios, not the full 25-scenario target.
+- LLM responses are subject to provider availability and rate limits.
+- Restaurant operational status progression is outside the AI assistant's authority.
+
+### AI Usage Disclosure
+
+Twiggy Genie uses an LLM (`openai/gpt-oss-120b` through a Groq-compatible API) to interpret natural-language requests and select MCP tools.
+
+AI is used for conversational understanding, restaurant and dish recommendations, and coordinating multi-step ordering interactions.
+
+The backend independently enforces authentication, dietary and allergen restrictions, order confirmation, high-value approval and ownership validation. The LLM does not directly control database transactions or restaurant operational status progression.
