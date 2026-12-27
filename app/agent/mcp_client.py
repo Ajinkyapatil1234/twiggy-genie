@@ -1,10 +1,14 @@
+import os
 from typing import Any
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 
-MCP_SERVER_URL = "http://localhost:8000/mcp"
+MCP_SERVER_URL = os.getenv(
+    "MCP_SERVER_URL",
+    "http://localhost:8000/mcp"
+)
 
 
 class TwiggyMCPClient:
