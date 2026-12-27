@@ -364,7 +364,7 @@ function renderOrderPreview(preview) {
     summary.innerHTML = "";
 
     const data = [
-        ["Restaurant", preview.restaurant?.name || preview.restaurant_name || "—"],
+        ["Restaurant", (typeof preview.restaurant === "string" ? preview.restaurant : preview.restaurant?.name) || preview.restaurant_name || "—"],
         ["Items", preview.total_items ?? preview.items?.length ?? "—"],
         ["Total", formatRupees(preview.total_amount)]
     ];
