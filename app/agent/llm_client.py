@@ -40,7 +40,8 @@ class GroqClient:
         payload = {
             "model": self.model,
             "messages": messages,
-            "temperature": temperature
+            "temperature": temperature,
+            "max_completion_tokens": 512
         }
 
         if tools:
