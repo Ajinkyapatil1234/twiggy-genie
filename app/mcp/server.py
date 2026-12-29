@@ -123,8 +123,15 @@ def search_restaurants(
 
 
 @mcp.tool()
-def get_menu(restaurant_id: str) -> dict:
-    """Retrieve the complete menu for a restaurant."""
+def get_menu(
+    restaurant_id: str,
+    veg_only: bool = False,
+    exclude_allergens: list[str] | None = None,
+    max_price: float = None,
+    min_spice_level: int = None,
+    jain_only: bool = False
+) -> dict:
+    """Retrieve a restaurant menu with optional diet, allergen, price and spice filters."""
 
     get_mcp_user()
     db = SessionLocal()
@@ -132,7 +139,12 @@ def get_menu(restaurant_id: str) -> dict:
     try:
         menu = get_restaurant_menu(
             db=db,
-            restaurant_id=restaurant_id
+            restaurant_id=restaurant_id,
+            veg_only=veg_only,
+            exclude_allergens=exclude_allergens,
+            max_price=max_price,
+            min_spice_level=min_spice_level,
+            jain_only=jain_only
         )
 
         if menu is None:

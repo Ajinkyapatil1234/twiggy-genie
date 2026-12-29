@@ -123,8 +123,16 @@ def search_restaurants(
         })
 
     return results
-def get_restaurant_menu(db: Session, restaurant_id: str):
-    """Retrieve restaurant details and its complete menu."""
+def get_restaurant_menu(
+    db: Session,
+    restaurant_id: str,
+    veg_only: bool = False,
+    exclude_allergens: list[str] | None = None,
+    max_price: float = None,
+    min_spice_level: int = None,
+    jain_only: bool = False
+):
+    """Retrieve restaurant details and optionally filter its menu."""
 
     restaurant = (
         db.query(Restaurant)
@@ -135,12 +143,40 @@ def get_restaurant_menu(db: Session, restaurant_id: str):
     if restaurant is None:
         return None
 
-    dishes = (
-        db.query(Dish)
-        .filter(Dish.restaurant_id == restaurant_id)
-        .order_by(Dish.name)
-        .all()
+    query = db.query(Dish).filter(
+        Dish.restaurant_id == restaurant_id
     )
+
+    if veg_only:
+        query = query.filter(Dish.veg_type == "veg")
+
+    if jain_only:
+        query = query.filter(Dish.jain_friendly.is_(True))
+
+    if max_price is not None:
+        query = query.filter(Dish.price <= max_price)
+
+    if min_spice_level is not None:
+        query = query.filter(
+            Dish.spice_level >= min_spice_level
+        )
+
+    dishes = query.order_by(Dish.name).all()
+
+    excluded = {
+        allergen.strip().casefold()
+        for allergen in (exclude_allergens or [])
+        if allergen.strip()
+    }
+
+    if excluded:
+        dishes = [
+            dish for dish in dishes
+            if not excluded.intersection(
+                str(allergen).strip().casefold()
+                for allergen in (dish.allergens or [])
+            )
+        ]
 
     return {
         "restaurant": {
