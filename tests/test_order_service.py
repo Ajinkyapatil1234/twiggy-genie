@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -7,6 +8,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from app.models.conversation import Conversation
+from app.agent.agent import process_message
 from app.core.database import Base
 from app.models.user import User
 from app.models.user_profile import UserProfile
@@ -311,3 +317,136 @@ def test_user_cannot_cancel_another_users_order(db, setup_order):
 
     assert exc.value.status_code == 404
     assert exc.value.detail == "Order not found."
+
+
+def test_agent_handles_high_value_approval_and_order_confirmation(
+    db, setup_order
+):
+    user = setup_order["user_b"]
+    cart = setup_order["cart_b"]
+
+    # Make the order total ₹2001.
+    cart.items[0].unit_price = Decimal("500.25")
+    db.commit()
+
+    preview = preview_order(db, user)
+
+    conversation = Conversation(
+        user_id=user.id,
+        session_id="test-high-value-session",
+        pending_confirmation_id=preview["confirmation_id"]
+    )
+    db.add(conversation)
+    db.commit()
+
+    # First message: additional approval.
+    approval_response = asyncio.run(process_message(
+        db=db,
+        user=user,
+        message="Yes, I approve the additional amount",
+        session_id=conversation.session_id,
+        access_token="test-token"
+    ))
+
+    assert "Additional approval recorded" in approval_response["response"]
+    assert "NOT been placed yet" in approval_response["response"]
+    assert "order" not in approval_response
+
+    confirmation = (
+        db.query(OrderConfirmation)
+        .filter_by(confirmation_id=preview["confirmation_id"])
+        .first()
+    )
+
+    assert confirmation.high_value_approved is True
+    assert confirmation.is_used is False
+
+    # Second message: explicit order confirmation.
+    order_response = asyncio.run(process_message(
+        db=db,
+        user=user,
+        message="Yes, place my order",
+        session_id=conversation.session_id,
+        access_token="test-token"
+    ))
+
+    assert "placed successfully" in order_response["response"]
+    assert order_response["order"]["status"] == "PLACED"
+    assert order_response["order"]["total_amount"] == 2001.0
+
+    db.refresh(conversation)
+    assert conversation.pending_confirmation_id is None
+
+def test_agent_processes_ordinary_message_with_pending_confirmation(
+    db, setup_order, monkeypatch
+):
+    import mcp
+    import app.agent.agent as agent_module
+
+    user = setup_order["user_a"]
+    preview = preview_order(db, user)
+
+    conversation = Conversation(
+        user_id=user.id,
+        session_id="test-ordinary-message-session",
+        pending_confirmation_id=preview["confirmation_id"]
+    )
+    db.add(conversation)
+    db.commit()
+
+    async def fake_chat_completion(messages, tools):
+        return {
+            "content": "I can help you with that.",
+            "tool_calls": None
+        }
+
+    monkeypatch.setattr(
+        agent_module.groq_client,
+        "chat_completion",
+        fake_chat_completion
+    )
+
+    class FakeClientSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def initialize(self):
+            pass
+
+        async def list_tools(self):
+            return SimpleNamespace(tools=[])
+
+    @asynccontextmanager
+    async def fake_streamablehttp_client(*args, **kwargs):
+        yield None, None, None
+
+    monkeypatch.setattr(
+        mcp,
+        "ClientSession",
+        lambda *args, **kwargs: FakeClientSession()
+    )
+
+    import mcp.client.streamable_http
+
+    monkeypatch.setattr(
+        mcp.client.streamable_http,
+        "streamablehttp_client",
+        fake_streamablehttp_client
+    )
+
+    response = asyncio.run(process_message(
+        db=db,
+        user=user,
+        message="Can you tell me about this restaurant?",
+        session_id=conversation.session_id,
+        access_token="test-token"
+    ))
+
+    assert response["response"] == "I can help you with that."
+    assert response["metrics"]["mcp_tool_calls"] == 0
+
+    db.refresh(conversation)
+    assert conversation.pending_confirmation_id == preview["confirmation_id"]

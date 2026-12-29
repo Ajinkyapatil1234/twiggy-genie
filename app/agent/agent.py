@@ -258,14 +258,14 @@ async def process_message(
             save_message(db, conversation, "user", message)
             save_message(db, conversation, "assistant", response)
 
-        return {
-            "session_id": conversation.session_id,
-            "response": final_response,
-            "metrics": {
-               "mcp_tool_calls": mcp_tool_call_count,
-               "groq_usage": groq_client.last_usage.copy()
-             }
-        }
+            return {
+                "session_id": conversation.session_id,
+                "response": response,
+                "metrics": {
+                    "mcp_tool_calls": 0,
+                    "groq_usage": {}
+                }
+            }
 
         if is_explicit_order_confirmation(message):
             if (
@@ -301,7 +301,6 @@ async def process_message(
                 "response": response,
                 "order": result
             }
-
     history = get_conversation_history(
         db=db,
         conversation=conversation
