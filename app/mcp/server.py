@@ -130,11 +130,13 @@ def get_menu(
     exclude_allergens: list[str] | None = None,
     max_price: float = None,
     min_spice_level: int = None,
-    jain_only: bool = False
+    jain_only: bool = False,
+    limit: int = 8
 ) -> dict:
-    """Retrieve a restaurant menu with optional diet, allergen, price and spice filters."""
+    """Retrieve a filtered restaurant menu, returning up to eight dishes by default."""
 
     get_mcp_user()
+    limit = min(limit, 8)
     db = SessionLocal()
 
     try:
@@ -146,7 +148,8 @@ def get_menu(
             exclude_allergens=exclude_allergens,
             max_price=max_price,
             min_spice_level=min_spice_level,
-            jain_only=jain_only
+            jain_only=jain_only,
+            limit=limit
         )
 
         if menu is None:

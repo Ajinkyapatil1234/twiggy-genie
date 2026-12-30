@@ -132,9 +132,10 @@ def get_restaurant_menu(
     exclude_allergens: list[str] | None = None,
     max_price: float = None,
     min_spice_level: int = None,
-    jain_only: bool = False
+    jain_only: bool = False,
+    limit: int | None = None
 ):
-    """Retrieve restaurant details and optionally filter its menu."""
+    """Retrieve restaurant details and optionally filter and limit its menu."""
 
     restaurant = (
         db.query(Restaurant)
@@ -185,6 +186,13 @@ def get_restaurant_menu(
             )
         ]
 
+    total_dishes = len(dishes)
+
+    if limit is not None:
+        if limit < 1:
+            raise ValueError("Menu limit must be greater than zero.")
+        dishes = dishes[:limit]
+
     return {
         "restaurant": {
             "id": restaurant.id,
@@ -194,7 +202,8 @@ def get_restaurant_menu(
             "rating": restaurant.rating,
             "is_open": restaurant.is_open
         },
-        "total_dishes": len(dishes),
+        "total_dishes": total_dishes,
+        "returned_dishes": len(dishes),
         "dishes": [
             {
                 "id": dish.id,

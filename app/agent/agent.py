@@ -93,6 +93,9 @@ async def execute_mcp_tool(
                 "message": "User food preferences are unavailable."
             }
 
+        # Hard cap menu results to control Groq prompt token consumption.
+        arguments["limit"] = 8
+
         diet = (profile.diet or "").strip().lower()
 
         if diet in {"veg", "eggetarian", "jain"}:

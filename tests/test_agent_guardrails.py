@@ -279,3 +279,36 @@ def test_saved_eggetarian_diet_overrides_conflicting_model_filters():
     assert client.arguments["veg_only"] is False
     assert client.arguments["eggetarian_only"] is True
     assert client.arguments["jain_only"] is False
+
+
+def test_get_menu_enforces_hard_eight_dish_limit():
+    import asyncio
+    from app.agent.agent import execute_mcp_tool
+
+    class FakeMCPClient:
+        def __init__(self):
+            self.arguments = None
+
+        async def call_tool(self, tool_name, arguments):
+            self.arguments = arguments
+            return {"success": True}
+
+    client = FakeMCPClient()
+    user = SimpleNamespace(
+        profile=SimpleNamespace(
+            diet="veg",
+            allergens=[],
+            default_budget=None,
+        )
+    )
+
+    asyncio.run(
+        execute_mcp_tool(
+            client,
+            "get_menu",
+            {"restaurant_id": "RTEST", "limit": 25},
+            user,
+        )
+    )
+
+    assert client.arguments["limit"] == 8

@@ -194,3 +194,31 @@ def test_eggetarian_filter_includes_egg_and_veg_but_excludes_meat(db):
     assert "DTEST4" in dish_ids
     assert "DTEST5" in dish_ids
     assert "DTEST2" not in dish_ids
+
+
+def test_menu_limit_preserves_total_matching_count(db):
+    result = get_restaurant_menu(
+        db,
+        "RTEST",
+        limit=2,
+    )
+
+    assert result["total_dishes"] == 5
+    assert result["returned_dishes"] == 2
+    assert len(result["dishes"]) == 2
+
+
+def test_menu_limit_is_applied_after_filters(db):
+    result = get_restaurant_menu(
+        db,
+        "RTEST",
+        eggetarian_only=True,
+        limit=2,
+    )
+
+    assert result["total_dishes"] == 4
+    assert result["returned_dishes"] == 2
+    assert all(
+        dish["veg_type"] in {"veg", "egg"}
+        for dish in result["dishes"]
+    )
