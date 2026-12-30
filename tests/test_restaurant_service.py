@@ -86,6 +86,18 @@ def db():
             prep_minutes=20,
             rating=Decimal("4.60"),
         ),
+        Dish(
+            id="DTEST5",
+            restaurant_id="RTEST",
+            name="Egg Dosa",
+            veg_type="egg",
+            jain_friendly=False,
+            spice_level=2,
+            allergens=["egg"],
+            price=Decimal("120.00"),
+            prep_minutes=12,
+            rating=Decimal("4.40"),
+        ),
     ]
 
     session.add(restaurant)
@@ -103,8 +115,8 @@ def db():
 def test_unfiltered_menu_returns_all_dishes(db):
     result = get_restaurant_menu(db, "RTEST")
 
-    assert result["total_dishes"] == 4
-    assert len(result["dishes"]) == 4
+    assert result["total_dishes"] == 5
+    assert len(result["dishes"]) == 5
     assert all("allergens" in dish for dish in result["dishes"])
 
 
@@ -124,7 +136,7 @@ def test_allergen_filter_excludes_matching_dishes_case_insensitively(db):
 
     dish_ids = {dish["id"] for dish in result["dishes"]}
 
-    assert result["total_dishes"] == 3
+    assert result["total_dishes"] == 4
     assert "DTEST2" not in dish_ids
 
 
@@ -152,3 +164,33 @@ def test_jain_filter_returns_only_jain_friendly_dishes(db):
 
 def test_missing_restaurant_returns_none(db):
     assert get_restaurant_menu(db, "UNKNOWN") is None
+
+
+def test_allergen_filter_handles_peanut_aliases(db):
+    result = get_restaurant_menu(
+        db,
+        "RTEST",
+        exclude_allergens=["peanuts"],
+    )
+
+    dish_ids = {dish["id"] for dish in result["dishes"]}
+
+    assert "DTEST2" not in dish_ids
+
+
+
+def test_eggetarian_filter_includes_egg_and_veg_but_excludes_meat(db):
+    result = get_restaurant_menu(
+        db,
+        "RTEST",
+        eggetarian_only=True,
+    )
+
+    dish_ids = {dish["id"] for dish in result["dishes"]}
+
+    assert result["total_dishes"] == 4
+    assert "DTEST1" in dish_ids
+    assert "DTEST3" in dish_ids
+    assert "DTEST4" in dish_ids
+    assert "DTEST5" in dish_ids
+    assert "DTEST2" not in dish_ids

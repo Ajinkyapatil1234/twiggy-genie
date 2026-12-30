@@ -126,6 +126,7 @@ def search_restaurants(
 def get_menu(
     restaurant_id: str,
     veg_only: bool = False,
+    eggetarian_only: bool = False,
     exclude_allergens: list[str] | None = None,
     max_price: float = None,
     min_spice_level: int = None,
@@ -141,6 +142,7 @@ def get_menu(
             db=db,
             restaurant_id=restaurant_id,
             veg_only=veg_only,
+            eggetarian_only=eggetarian_only,
             exclude_allergens=exclude_allergens,
             max_price=max_price,
             min_spice_level=min_spice_level,

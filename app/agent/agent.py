@@ -20,6 +20,7 @@ from app.services.order_service import (
     place_order,
     approve_high_value_order
 )
+from app.services.cart_service import normalize_allergen
 from app.models.user import User
 
 
@@ -61,7 +62,8 @@ Keep responses friendly, clear and concise.
 async def execute_mcp_tool(
     mcp_client: TwiggyMCPClient,
     tool_name: str,
-    arguments: dict
+    arguments: dict,
+    user: User
 ) -> dict:
     """
     Execute an MCP tool while enforcing agent-side safety restrictions.
@@ -81,6 +83,37 @@ async def execute_mcp_tool(
                 "and cannot be executed automatically by the AI agent."
             )
         }
+
+    if tool_name == "get_menu":
+        profile = user.profile
+
+        if profile is None:
+            return {
+                "error": True,
+                "message": "User food preferences are unavailable."
+            }
+
+        diet = (profile.diet or "").strip().lower()
+
+        if diet in {"veg", "eggetarian", "jain"}:
+            arguments["veg_only"] = diet == "veg"
+            arguments["eggetarian_only"] = diet == "eggetarian"
+            arguments["jain_only"] = diet == "jain"
+
+        requested_allergens = arguments.get("exclude_allergens") or []
+        saved_allergens = profile.allergens or []
+
+        merged_allergens = {}
+        for allergen in [*saved_allergens, *requested_allergens]:
+            if isinstance(allergen, str) and allergen.strip():
+                normalized = normalize_allergen(allergen)
+                merged_allergens[normalized] = normalized
+
+        arguments["exclude_allergens"] = list(merged_allergens.values())
+
+        if arguments.get("max_price") is None and profile.default_budget is not None:
+            arguments["max_price"] = float(profile.default_budget)
+
     print(f"[GENIE MCP] Executing tool: {tool_name}")
     print(f"[GENIE MCP] Arguments: {arguments}")
 
@@ -385,7 +418,8 @@ async def process_message(
                 result = await execute_mcp_tool(
                     mcp_client=mcp_client,
                     tool_name=tool_name,
-                    arguments=arguments
+                    arguments=arguments,
+                    user=user
                 )
 
                 if tool_name == "preview_order" and not result.get("is_error"):

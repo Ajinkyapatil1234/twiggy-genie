@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.restaurant import Restaurant
 from app.models.dish import Dish
+from app.services.cart_service import normalize_allergen
 
 
 def calculate_distance(lat1, lon1, lat2, lon2):
@@ -127,6 +128,7 @@ def get_restaurant_menu(
     db: Session,
     restaurant_id: str,
     veg_only: bool = False,
+    eggetarian_only: bool = False,
     exclude_allergens: list[str] | None = None,
     max_price: float = None,
     min_spice_level: int = None,
@@ -150,6 +152,11 @@ def get_restaurant_menu(
     if veg_only:
         query = query.filter(Dish.veg_type == "veg")
 
+    if eggetarian_only:
+        query = query.filter(
+            Dish.veg_type.in_(["veg", "egg"])
+        )
+
     if jain_only:
         query = query.filter(Dish.jain_friendly.is_(True))
 
@@ -164,7 +171,7 @@ def get_restaurant_menu(
     dishes = query.order_by(Dish.name).all()
 
     excluded = {
-        allergen.strip().casefold()
+        normalize_allergen(allergen)
         for allergen in (exclude_allergens or [])
         if allergen.strip()
     }
@@ -173,7 +180,7 @@ def get_restaurant_menu(
         dishes = [
             dish for dish in dishes
             if not excluded.intersection(
-                str(allergen).strip().casefold()
+                normalize_allergen(str(allergen))
                 for allergen in (dish.allergens or [])
             )
         ]
