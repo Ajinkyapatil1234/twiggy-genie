@@ -402,6 +402,19 @@ async def process_message(
             final_response = response.get("content") or (
                 "I couldn't generate a response. Please try again."
             )
+
+            if groq_client.last_finish_reason == "length":
+                print(
+                    "[GENIE WARNING] Response reached the completion "
+                    "token limit and may be incomplete."
+                )
+                final_response += (
+                    "\n\n"
+                    "Note: My response was cut short due to a response "
+                    "length limit. Please ask me to continue for the "
+                    "remaining details."
+                )
+
             break
 
         messages.append(response)

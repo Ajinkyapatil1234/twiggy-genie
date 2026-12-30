@@ -18,6 +18,7 @@ class GroqClient:
             "completion_tokens": 0,
             "total_tokens": 0
         }
+        self.last_finish_reason = None
 
         self.total_usage = {
             "prompt_tokens": 0,
@@ -93,7 +94,13 @@ class GroqClient:
 
                 data = response.json()
 
-                message = data["choices"][0]["message"]
+                choice = data["choices"][0]
+                message = choice["message"]
+                self.last_finish_reason = choice.get("finish_reason")
+
+                print(
+                    f"[GROQ] Finish reason: {self.last_finish_reason}"
+                )
 
                 usage = data.get("usage", {})
 

@@ -395,6 +395,7 @@ def test_agent_processes_ordinary_message_with_pending_confirmation(
     db.commit()
 
     async def fake_chat_completion(messages, tools):
+        agent_module.groq_client.last_finish_reason = "stop"
         return {
             "content": "I can help you with that.",
             "tool_calls": None
@@ -450,3 +451,79 @@ def test_agent_processes_ordinary_message_with_pending_confirmation(
 
     db.refresh(conversation)
     assert conversation.pending_confirmation_id == preview["confirmation_id"]
+
+
+@pytest.mark.parametrize(
+    ("finish_reason", "expected_notice"),
+    [
+        ("stop", False),
+        ("length", True),
+    ],
+)
+def test_agent_handles_completion_limit(
+    db, setup_order, monkeypatch, finish_reason, expected_notice
+):
+    import mcp
+    import app.agent.agent as agent_module
+
+    user = setup_order["user_a"]
+    partial_content = "Here are my restaurant recommendations."
+
+    async def fake_chat_completion(messages, tools):
+        agent_module.groq_client.last_finish_reason = finish_reason
+        return {
+            "content": partial_content,
+            "tool_calls": None,
+        }
+
+    monkeypatch.setattr(
+        agent_module.groq_client,
+        "chat_completion",
+        fake_chat_completion,
+    )
+
+    class FakeClientSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def initialize(self):
+            pass
+
+        async def list_tools(self):
+            return SimpleNamespace(tools=[])
+
+    @asynccontextmanager
+    async def fake_streamablehttp_client(*args, **kwargs):
+        yield None, None, None
+
+    monkeypatch.setattr(
+        mcp,
+        "ClientSession",
+        lambda *args, **kwargs: FakeClientSession(),
+    )
+
+    import mcp.client.streamable_http
+
+    monkeypatch.setattr(
+        mcp.client.streamable_http,
+        "streamablehttp_client",
+        fake_streamablehttp_client,
+    )
+
+    response = asyncio.run(process_message(
+        db=db,
+        user=user,
+        message="Compare vegetarian restaurants.",
+        access_token="test-token",
+    ))
+
+    assert partial_content in response["response"]
+
+    if expected_notice:
+        assert "response was cut short" in response["response"]
+        assert "ask me to continue" in response["response"]
+    else:
+        assert response["response"] == partial_content
